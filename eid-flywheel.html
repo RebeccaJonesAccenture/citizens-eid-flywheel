@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E&amp;ID Flywheel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body { height: 100%; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #04342C;
+      color: #FFFFFF;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* ════════════════════════════════════════════
+       SECTION 1 — HEADER (full width)
+       ════════════════════════════════════════════ */
+    .header {
+      flex: 0 0 auto;
+      padding: 32px 48px;
+      text-align: center;
+    }
+    .header h1 {
+      font-size: 32px;
+      font-weight: 600;
+      color: #FFFFFF;
+      letter-spacing: -0.4px;
+    }
+    .header .subtitle {
+      font-size: 16px;
+      font-weight: 400;
+      color: rgba(159, 225, 203, 0.8);
+      margin-top: 6px;
+    }
+    .pilot-buttons {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+    .pilot-btn {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      color: #FFFFFF;
+      background: transparent;
+      border: 0;
+      padding: 10px 24px;
+      border-radius: 999px;
+      cursor: pointer;
+      letter-spacing: 0.15px;
+      box-shadow: inset 0 0 0 1px rgba(93, 202, 165, 0.6);
+      transition: background 0.22s ease, box-shadow 0.22s ease;
+    }
+    .pilot-btn:hover {
+      background: rgba(15, 110, 86, 0.35);
+      box-shadow: inset 0 0 0 1px #5DCAA5;
+    }
+    .pilot-btn.active {
+      background: #0F6E56;
+      box-shadow: inset 0 0 0 1.5px #5DCAA5;
+    }
+    .pilot-sep {
+      width: 1px;
+      height: 22px;
+      background: rgba(93, 202, 165, 0.25);
+    }
+
+    /* ════════════════════════════════════════════
+       SECTION 2 — MAIN (flex: 1) — flywheel | right stack
+       ════════════════════════════════════════════ */
+    .main {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: row;
+      align-items: stretch;
+      width: 100%;
+    }
+
+    /* ── LEFT: flywheel ── */
+    .flywheel-col {
+      width: 60%;
+      height: 100%;
+      position: relative;
+      display: block;
+      padding: 0;
+      margin: 0;
+      min-width: 0;
+    }
+    .flywheel-col svg {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -55%);
+    }
+    /*
+      SVG canvas 540×540: includes the full pilot-orbit footprint.
+      Flywheel center at (270,270). Disc r=200 → 400px disc.
+      Pilot orbit r=208 + pilot r=28 → 236 from center → 472px envelope.
+      540×540 canvas leaves ~34px breathing room on each side.
+    */
+    svg.fw {
+      display: block;
+      width: 540px;
+      height: 540px;
+      max-width: 100%;
+      max-height: 100%;
+      font-family: inherit;
+      overflow: visible;
+    }
+    .pilot-orbit { transition: none; }
+    .pilot-orbit.dimmed {
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* ── RIGHT: archetype card + One Citizens ── */
+    .right-col {
+      flex: 0 0 35%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 20px;
+      padding: 24px 48px 24px 0;
+      min-width: 0;
+    }
+
+    .archetype-card {
+      width: 100%;
+      max-width: 360px;
+      align-self: center;
+      background: rgba(15, 110, 86, 0.4);
+      border: 1px solid rgba(93, 202, 165, 0.3);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .card-header {
+      text-align: center;
+      margin-bottom: 12px;
+      color: #9FE1CB;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      line-height: 1.55;
+    }
+    .arch-tiles {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .arch-tile {
+      background: rgba(29, 158, 117, 0.15);
+      border: 0;
+      box-shadow: inset 0 0 0 1px rgba(93, 202, 165, 0.4);
+      border-radius: 10px;
+      padding: 8px 16px;
+      text-align: center;
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.1px;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .arch-tile {
+        transition:
+          background 0.6s ease-in-out,
+          box-shadow 0.6s ease-in-out;
+      }
+    }
+    .arch-tile.lit {
+      background: rgba(29, 158, 117, 0.5);
+      box-shadow: inset 0 0 0 1px rgba(93, 202, 165, 1);
+    }
+
+    .onecitizens {
+      padding-top: 16px;
+      border-top: 1px solid rgba(15, 110, 86, 0.4);
+      text-align: center;
+      width: 100%;
+      max-width: 360px;
+      align-self: center;
+    }
+    .oc-label {
+      font-size: 22px;
+      font-weight: 700;
+      color: #FFFFFF;
+      letter-spacing: 0.1em;
+    }
+    .oc-sub {
+      font-size: 12px;
+      font-weight: 400;
+      color: rgba(255, 255, 255, 0.75);
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ═══════════════ SECTION 1 — HEADER ═══════════════ -->
+  <header class="header">
+    <h1>Growth through pilots, archetypes, and E&amp;ID connection</h1>
+    <p class="subtitle">By executing this program, we accelerate and structure growth initiatives within the branches.</p>
+    <div class="pilot-buttons">
+      <button class="pilot-btn" id="btn-pcrm" data-pilot="pcrm">Private Client</button>
+      <button class="pilot-btn" id="btn-bm"   data-pilot="bm">Evolve Branch Manager</button>
+      <button class="pilot-btn" id="btn-ub"   data-pilot="ub">Universal Banker</button>
+      <div class="pilot-sep"></div>
+      <button class="pilot-btn active" id="btn-all" data-pilot="all">All Pilots</button>
+    </div>
+  </header>
+
+  <!-- ═══════════════ SECTION 2 — MAIN ═══════════════ -->
+  <main class="main">
+
+    <!-- LEFT: flywheel -->
+    <div class="flywheel-col">
+      <!--
+        SVG coordinate system (preserved exactly to keep animation logic intact):
+          Centre        : (400, 325)
+          Flywheel r    : 200
+          Inner hub r   : 55
+          Pilot orbit r : 208  (≈35% overlap with flywheel edge)
+          Pilot main r  : 28
+        viewBox tightened to crop empty padding so the disc renders large.
+      -->
+      <svg class="fw" viewBox="0 0 540 540"
+           preserveAspectRatio="xMidYMid meet"
+           xmlns="http://www.w3.org/2000/svg">
+
+        <!-- ── PILLAR SEGMENTS ── -->
+        <path d="M 270,270 L 97,370 A 200,200 0 0,1 270,70 Z" fill="#1D9E75"/>
+        <path d="M 270,270 L 270,70 A 200,200 0 0,1 443,370 Z" fill="#EF9F27"/>
+        <path d="M 270,270 L 443,370 A 200,200 0 0,1 97,370 Z" fill="#AFA9EC"/>
+
+        <!-- Segment dividers -->
+        <line x1="270" y1="270" x2="270" y2="70"
+          stroke="#04342C" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="270" y1="270" x2="443" y2="370"
+          stroke="#04342C" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="270" y1="270" x2="97" y2="370"
+          stroke="#04342C" stroke-width="1.5" stroke-linecap="round"/>
+
+        <!-- Outer ring -->
+        <circle cx="270" cy="270" r="200"
+          fill="none" stroke="#04342C" stroke-width="2.5"/>
+
+        <!-- ── PILLAR LABELS ── -->
+        <text x="166" y="203" text-anchor="middle"
+          font-size="12.5" fill="#FFFFFF" font-weight="600">Experience</text>
+        <text x="166" y="219" text-anchor="middle"
+          font-size="12.5" fill="#FFFFFF" font-weight="600">&amp; Change</text>
+
+        <text x="374" y="203" text-anchor="middle"
+          font-size="12.5" fill="#FFFFFF" font-weight="600">Op Model</text>
+        <text x="374" y="219" text-anchor="middle"
+          font-size="12.5" fill="#FFFFFF" font-weight="600">&amp; Roles</text>
+
+        <text x="270" y="383" text-anchor="middle"
+          font-size="12.5" fill="#FFFFFF" font-weight="600">Talent</text>
+        <text x="270" y="399" text-anchor="middle"
+          font-size="12.5" fill="#FFFFFF" font-weight="600">Enablement</text>
+
+        <!-- ── INNER HUB ── -->
+        <circle cx="270" cy="270" r="55" fill="#04342C"/>
+        <circle cx="270" cy="270" r="55"
+          fill="none" stroke="rgba(93,202,165,0.4)" stroke-width="1.25"/>
+        <text x="270" y="267" text-anchor="middle"
+          font-size="14" fill="#FFFFFF" font-weight="700" letter-spacing="0.3">E&amp;ID</text>
+        <text x="270" y="285" text-anchor="middle"
+          font-size="8.5" fill="rgba(159,225,203,0.85)" font-weight="500" letter-spacing="1.4">TRANSFORMATION</text>
+
+        <!-- ── PILOT GEARS ── -->
+
+        <!-- PCRM evolution — angle 0° → (270, 62) -->
+        <g id="orbit-pcrm" class="pilot-orbit" transform="translate(270, 62)">
+          <g id="scale-pcrm" class="pilot-scale" transform="scale(1)">
+            <circle cx="0" cy="0" r="34" fill="rgba(255,255,255,0.10)"/>
+            <circle cx="0" cy="0" r="28" fill="#FFFFFF"
+              stroke="rgba(93,202,165,0.55)" stroke-width="1"/>
+            <g id="spin-pcrm" class="pilot-spin" transform="rotate(0)">
+              <line x1="0" y1="0" x2="0" y2="-24"      stroke="#0F6E56" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="0" y1="0" x2="20.78" y2="-12"  stroke="#0F6E56" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="0" y1="0" x2="20.78" y2="12"   stroke="#0F6E56" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="0" y1="0" x2="0" y2="24"       stroke="#0F6E56" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="0" y1="0" x2="-20.78" y2="12"  stroke="#0F6E56" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="0" y1="0" x2="-20.78" y2="-12" stroke="#0F6E56" stroke-width="2.5" stroke-linecap="round"/>
+            </g>
+            <circle cx="0" cy="0" r="11" fill="#04342C"
+              stroke="rgba(93,202,165,0.55)" stroke-width="0.75"/>
+            <text x="0" y="3.3" text-anchor="middle"
+              font-size="8.5" fill="#FFFFFF" font-weight="700" letter-spacing="0.3">PCRM</text>
+          </g>
+        </g>
+
+        <!-- Branch Manager role — angle 120° → (450, 374) -->
+        <g id="orbit-bm" class="pilot-orbit" transform="translate(450, 374)">
+          <g id="scale-bm" class="pilot-scale" transform="scale(1)">
+            <circle cx="0" cy="0" r="34" fill="rgba(255,255,255,0.10)"/>
+            <circle cx="0" cy="0" r="28" fill="#FFFFFF"
+              stroke="rgba(93,202,165,0.55)" stroke-width="1"/>
+            <g id="spin-bm" class="pilot-spin" transform="rotate(0)">
+              <line x1="0" y1="0" x2="0" y2="-24"      stroke="#0F6E56" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="0" y1="0" x2="20.78" y2="-12"  stroke="#0F6E56" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="0" y1="0" x2="20.78" y2="12"   stroke="#0F6E56" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="0" y1="0" x2="0" y2="24"       stroke="#0F6E56" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="0" y1="0" x2="-20.78" y2="12"  stroke="#0F6E56" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="0" y1="0" x2="-20.78" y2="-12" stroke="#0F6E56" stroke-width="2.5" stroke-linecap="round"/>
+            </g>
+            <circle cx="0" cy="0" r="11" fill="#04342C"
+              stroke="rgba(93,202,165,0.55)" stroke-width="0.75"/>
+            <text x="0" y="3.3" text-anchor="middle"
+              font-size="9" fill="#FFFFFF" font-weight="700" letter-spacing="0.4">BM</text>
+          </g>
+        </g>
+
+        <!-- Universal Banker — angle 240° → (90, 374) -->
+        <g id="orbit-ub" class="pilot-orbit" transform="translate(90, 374)">
+          <g id="scale-ub" class="pilot-scale" transform="scale(1)">
+            <circle cx="0" cy="0" r="34" fill="rgba(255,255,255,0.10)"/>
+            <circle cx="0" cy="0" r="28" fill="#FFFFFF"
+              stroke="rgba(93,202,165,0.55)" stroke-width="1"/>
+            <g id="spin-ub" class="pilot-spin" transform="rotate(0)">
+              <line x1="0" y1="0" x2="0" y2="-24"      stroke="#0F6E56" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="0" y1="0" x2="20.78" y2="-12"  stroke="#0F6E56" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="0" y1="0" x2="20.78" y2="12"   stroke="#0F6E56" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="0" y1="0" x2="0" y2="24"       stroke="#0F6E56" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="0" y1="0" x2="-20.78" y2="12"  stroke="#0F6E56" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="0" y1="0" x2="-20.78" y2="-12" stroke="#0F6E56" stroke-width="2.5" stroke-linecap="round"/>
+            </g>
+            <circle cx="0" cy="0" r="11" fill="#04342C"
+              stroke="rgba(93,202,165,0.55)" stroke-width="0.75"/>
+            <text x="0" y="3.3" text-anchor="middle"
+              font-size="9" fill="#FFFFFF" font-weight="700" letter-spacing="0.4">UB</text>
+          </g>
+        </g>
+
+      </svg>
+    </div>
+
+    <!-- RIGHT: archetype card + One Citizens stack -->
+    <div class="right-col">
+
+      <div class="archetype-card">
+        <div class="card-header">
+          Branch Archetypes
+        </div>
+        <div class="arch-tiles">
+          <div class="arch-tile" data-arch="advisory">Advisory center</div>
+          <div class="arch-tile" data-arch="relationship">Relationship center</div>
+          <div class="arch-tile" data-arch="acquisitions">Acquisitions center</div>
+          <div class="arch-tile" data-arch="community">Community center</div>
+          <div class="arch-tile" data-arch="core">Core banking center</div>
+        </div>
+      </div>
+
+      <div class="onecitizens">
+        <div class="oc-label">ONE CITIZENS</div>
+        <div class="oc-sub">Growth outcomes unlocked across the full branch network</div>
+      </div>
+
+    </div>
+
+  </main>
+
+<script>
+  // ════════════════════════════════════════════════════════════
+  // E&ID FLYWHEEL — animation logic (preserved exactly).
+  // ════════════════════════════════════════════════════════════
+
+  const CENTRE             = { x: 270, y: 270 };
+  const ORBIT_R            = 208;
+  const ORBIT_DURATION_MS  = 30000;
+  const SPIN_DURATION_MS   = 9000;
+  const SCALE_DURATION_MS  = 700;
+  const HEAVY_THRESHOLD    = 1.5;
+
+  const PILLAR_COLORS = {
+    om: '#EF9F27',
+    te: '#AFA9EC',
+    ec: '#1D9E75',
+  };
+
+  function segmentFor(angle) {
+    const a = ((angle % 360) + 360) % 360;
+    if (a < 120) return 'om';
+    if (a < 240) return 'te';
+    return 'ec';
+  }
+
+  const PILOTS = [
+    {
+      id: 'pcrm',
+      startAngle: 0,
+      weights:    { om: 1.6, te: 0.9, ec: 2.2 },
+      archetypes: ['advisory', 'relationship'],
+    },
+    {
+      id: 'bm',
+      startAngle: 120,
+      weights:    { om: 2.2, te: 1.6, ec: 0.9 },
+      archetypes: ['advisory', 'relationship', 'acquisitions', 'community', 'core'],
+    },
+    {
+      id: 'ub',
+      startAngle: 240,
+      weights:    { om: 1.6, te: 2.2, ec: 0.9 },
+      archetypes: ['acquisitions', 'community', 'core'],
+    },
+  ];
+
+  PILOTS.forEach(p => {
+    p.orbitEl       = document.getElementById('orbit-' + p.id);
+    p.scaleEl       = document.getElementById('scale-' + p.id);
+    p.spinEl        = document.getElementById('spin-' + p.id);
+    p.currentSegment = segmentFor(p.startAngle);
+    p.currentScale   = p.weights[p.currentSegment];
+    p.scaleTween     = null;
+    p.scaleEl.setAttribute('transform', `scale(${p.currentScale})`);
+  });
+
+  function applyGlow(pilot) {
+    const intensity = Math.max(0, pilot.currentScale - 1) / 1.2;
+    if (intensity < 0.05) {
+      pilot.scaleEl.style.filter = 'none';
+      return;
+    }
+    const blur  = (intensity * 14).toFixed(1);
+    const color = PILLAR_COLORS[pilot.currentSegment] || '#5DCAA5';
+    pilot.scaleEl.style.filter =
+      `drop-shadow(0 0 ${blur}px ${color}) drop-shadow(0 0 ${(blur * 0.5).toFixed(1)}px ${color})`;
+  }
+
+  const easeInOut = t =>
+    t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+  function startScaleTween(pilot, toScale, now) {
+    pilot.scaleTween = { fromScale: pilot.currentScale, toScale, t0: now };
+  }
+
+  function advanceScaleTween(pilot, now) {
+    if (!pilot.scaleTween) return;
+    const { fromScale, toScale, t0 } = pilot.scaleTween;
+    const t = (now - t0) / SCALE_DURATION_MS;
+    if (t >= 1) {
+      pilot.currentScale = toScale;
+      pilot.scaleTween = null;
+    } else {
+      pilot.currentScale = fromScale + (toScale - fromScale) * easeInOut(t);
+    }
+  }
+
+  const archTiles = document.querySelectorAll('.arch-tile');
+  function syncArchetypes() {
+    archTiles.forEach(tile => tile.classList.remove('lit'));
+  }
+
+  let mode = 'all';
+  let focusedPilot = null;
+  let focusT0 = 0;
+  let focusPillarIdx = -1;
+
+  const FOCUS_PILLAR_DURATION_MS = 3000;
+  const FOCUS_TRANSITION_MS      = 800;
+  const PILLAR_ORDER  = ['om', 'te', 'ec'];
+  const PILLAR_ANGLES = { om: 60, te: 180, ec: 300 };
+
+  PILOTS.forEach(p => {
+    p.currentAngle = p.startAngle;
+    p.angleTween   = null;
+  });
+
+  function shortestDelta(from, to) {
+    return ((((to - from) % 360) + 540) % 360) - 180;
+  }
+
+  function startAngleTween(pilot, toAngle, now, duration) {
+    pilot.angleTween = {
+      fromAngle: pilot.currentAngle,
+      delta:     shortestDelta(pilot.currentAngle, toAngle),
+      t0:        now,
+      duration,
+    };
+  }
+
+  function advanceAngleTween(pilot, now) {
+    if (!pilot.angleTween) return;
+    const { fromAngle, delta, t0: at0, duration } = pilot.angleTween;
+    const t = (now - at0) / duration;
+    if (t >= 1) {
+      pilot.currentAngle = ((fromAngle + delta) % 360 + 360) % 360;
+      pilot.angleTween   = null;
+    } else {
+      pilot.currentAngle = fromAngle + delta * easeInOut(t);
+    }
+  }
+
+  function placePilot(pilot) {
+    const rad = (pilot.currentAngle * Math.PI) / 180;
+    const x   = CENTRE.x + ORBIT_R * Math.sin(rad);
+    const y   = CENTRE.y - ORBIT_R * Math.cos(rad);
+    pilot.orbitEl.setAttribute('transform',
+      `translate(${x.toFixed(2)} ${y.toFixed(2)})`);
+  }
+
+  function syncArchetypesFocus() {
+    archTiles.forEach(tile => {
+      const id  = tile.dataset.arch;
+      const lit = focusedPilot.archetypes.includes(id);
+      tile.classList.toggle('lit', lit);
+    });
+  }
+
+  let t0 = null;
+
+  function frame(now) {
+    if (t0 === null) t0 = now;
+
+    const spinAngle = ((now / SPIN_DURATION_MS) * 360) % 360;
+    if (mode === 'all') {
+      for (const p of PILOTS) {
+        p.spinEl.setAttribute('transform', `rotate(${spinAngle.toFixed(2)})`);
+      }
+    } else if (focusedPilot) {
+      focusedPilot.spinEl.setAttribute('transform', `rotate(${spinAngle.toFixed(2)})`);
+    }
+
+    if (mode === 'all') {
+      const elapsed   = now - t0;
+      const baseAngle = (elapsed / ORBIT_DURATION_MS) * 360;
+
+      for (const p of PILOTS) {
+        const angle = ((baseAngle + p.startAngle) % 360 + 360) % 360;
+        p.currentAngle = angle;
+        placePilot(p);
+
+        const seg = segmentFor(angle);
+        if (seg !== p.currentSegment) {
+          p.currentSegment = seg;
+          startScaleTween(p, p.weights[seg], now);
+        }
+        advanceScaleTween(p, now);
+        p.scaleEl.setAttribute('transform',
+          `scale(${p.currentScale.toFixed(4)})`);
+        applyGlow(p);
+      }
+      syncArchetypes();
+    } else {
+      const focusElapsed = now - focusT0;
+      const idx = Math.floor(focusElapsed / FOCUS_PILLAR_DURATION_MS) % 3;
+
+      if (idx !== focusPillarIdx) {
+        focusPillarIdx = idx;
+        const pillar     = PILLAR_ORDER[idx];
+        const targetAng  = PILLAR_ANGLES[pillar];
+        startAngleTween(focusedPilot, targetAng, now, FOCUS_TRANSITION_MS);
+        startScaleTween(focusedPilot, focusedPilot.weights[pillar], now);
+        focusedPilot.currentSegment = pillar;
+      }
+
+      advanceAngleTween(focusedPilot, now);
+      advanceScaleTween(focusedPilot, now);
+      placePilot(focusedPilot);
+      focusedPilot.scaleEl.setAttribute('transform',
+        `scale(${focusedPilot.currentScale.toFixed(4)})`);
+      applyGlow(focusedPilot);
+
+      syncArchetypesFocus();
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  const motionOK = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+
+  if (motionOK) {
+    requestAnimationFrame(frame);
+  } else {
+    for (const p of PILOTS) {
+      const rad = (p.startAngle * Math.PI) / 180;
+      const x   = CENTRE.x + ORBIT_R * Math.sin(rad);
+      const y   = CENTRE.y - ORBIT_R * Math.cos(rad);
+      p.orbitEl.setAttribute('transform', `translate(${x} ${y})`);
+      p.scaleEl.setAttribute('transform', `scale(${p.currentScale})`);
+    }
+    syncArchetypes();
+  }
+
+  function enterFocus(pilotId, now) {
+    focusedPilot   = PILOTS.find(p => p.id === pilotId);
+    focusT0        = now;
+    focusPillarIdx = -1;
+    mode           = pilotId;
+    PILOTS.forEach(p => {
+      p.angleTween = null;
+      if (p === focusedPilot) {
+        p.orbitEl.classList.remove('dimmed');
+      } else {
+        p.scaleTween = null;
+        p.currentScale = 1;
+        p.scaleEl.setAttribute('transform', 'scale(1)');
+        p.scaleEl.style.filter = 'none';
+        p.orbitEl.classList.add('dimmed');
+      }
+    });
+  }
+
+  function exitFocus(now) {
+    const anchor = PILOTS.find(p => p !== focusedPilot) || PILOTS[0];
+    const norm   = (((anchor.currentAngle - anchor.startAngle) % 360) + 360) % 360;
+    t0           = now - (norm / 360) * ORBIT_DURATION_MS;
+
+    PILOTS.forEach(p => {
+      p.angleTween   = null;
+      p.scaleTween   = null;
+      p.currentScale = p.weights[p.currentSegment];
+      p.scaleEl.setAttribute('transform', `scale(${p.currentScale})`);
+      p.scaleEl.style.filter = 'none';
+      p.orbitEl.classList.remove('dimmed');
+    });
+    mode          = 'all';
+    focusedPilot  = null;
+  }
+
+  const allBtns = document.querySelectorAll('.pilot-btn');
+  allBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      allBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      const pilotId = btn.dataset.pilot;
+      const now     = performance.now();
+
+      if (pilotId === 'all') {
+        if (mode !== 'all') exitFocus(now);
+      } else {
+        enterFocus(pilotId, now);
+      }
+    });
+  });
+</script>
+
+</body>
+</html>
